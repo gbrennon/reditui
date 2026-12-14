@@ -101,15 +101,13 @@ impl TuiRunner {
         if let Err(error) = disable_raw_mode() {
             first_error = Some(PresentationError::from(error));
         }
-        if let Err(error) = execute!(terminal.backend_mut(), LeaveAlternateScreen) {
-            if first_error.is_none() {
-                first_error = Some(PresentationError::from(error));
-            }
+        if let Err(error) = execute!(terminal.backend_mut(), LeaveAlternateScreen)
+            && first_error.is_none()
+        {
+            first_error = Some(PresentationError::from(error));
         }
-        if let Err(error) = terminal.show_cursor() {
-            if first_error.is_none() {
-                first_error = Some(PresentationError::from(error));
-            }
+        if let Err(error) = terminal.show_cursor() && first_error.is_none() {
+            first_error = Some(PresentationError::from(error));
         }
 
         match first_error {
