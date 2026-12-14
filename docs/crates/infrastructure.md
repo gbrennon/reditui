@@ -58,8 +58,8 @@ The Reddit response shape is represented by four private, one-struct-per-file wi
 - `ListingChild` contains `PostData`.
 - `PostData` contains the Reddit post ID, title, optional author, score, and URL.
 
-These types derive `serde::Deserialize`, expose only `pub(crate)` accessors, and are used only by
-the adapter's response mapper. The response module itself is crate-private. JSON and wire DTOs are
+These types derive `serde::Deserialize`, expose read-only accessors, and are used only by the
+adapter's response mapper. The response module itself is crate-private. JSON and wire DTOs are
 therefore isolated inside infrastructure; application/domain APIs expose their own DTOs, commands,
 events, and errors rather than `serde` types or Reddit response structs.
 
