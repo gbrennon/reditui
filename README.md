@@ -4,10 +4,10 @@
 
 ## Status
 
-The current slice performs one newest-post request and renders the result in a terminal UI.
-OAuth login is available for the same invocation. Comments, voting, saving, search, and
-interactive pagination are not implemented yet. Reddit may reject anonymous requests with
-`403 Forbidden`.
+The current slice lists newest posts in a terminal UI with refresh, cursor pagination, and
+read-only post details with top-level comments. OAuth login is available for the same
+invocation. Voting, saving, search, replies, and notifications are not implemented yet.
+Reddit may reject anonymous requests with `403 Forbidden`.
 
 ## Requirements
 
@@ -49,8 +49,9 @@ repeat `--login` for a later invocation.
 
 The CLI uses `https://www.reddit.com` for authorization, `https://oauth.reddit.com` for
 authenticated API requests, and the user-agent `reditui/0.1.0`.
-While browsing, press `r` to refresh the current subreddit from the first page, `n` or
-`PageDown` to fetch the next page when Reddit provides a cursor, and `q` or `Esc` to quit.
+While browsing, press `Up`/`Down` or `j`/`k` to select a post, `Enter` to open its read-only
+details and top-level comments, `Esc` to return to the feed, `r` to refresh from the first
+page, `n` or `PageDown` to fetch the next page, and `q` to quit.
 
 ## Troubleshooting
 
