@@ -1,3 +1,5 @@
-fn main() {
-    println!("Hello, world!");
+mod cli;
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    cli::CliRunner::run()
 }
