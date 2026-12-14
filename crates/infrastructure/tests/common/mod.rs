@@ -1,6 +1,8 @@
-mod captured_request;
-pub mod fixtures;
-mod test_server;
+use std::path::{Path, PathBuf};
 
-pub use captured_request::CapturedRequest;
-pub use test_server::TestServer;
+pub fn fixture_path(name: &str) -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests")
+        .join("fixtures")
+        .join(name)
+}

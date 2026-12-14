@@ -1,0 +1,6 @@
+when:
+  method: GET
+  path: /r/never-requested/new.json
+then:
+  status: 200
+  body: '{"kind":"Listing","data":{"after":null,"children":[]}}'

@@ -1,5 +1,7 @@
 #[path = "scenarios/application_container.rs"]
 mod application_container;
 mod common;
+#[path = "scenarios/record_fixture.rs"]
+mod record_fixture;
 #[path = "scenarios/reddit_posts_adapter.rs"]
 mod reddit_posts_adapter;
