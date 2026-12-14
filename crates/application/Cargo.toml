@@ -2,5 +2,11 @@
 name = "reditui-application"
 version = "0.1.0"
 edition = "2024"
+autotests = false
 
 [dependencies]
+reditui-domain = { path = "../domain" }
+
+[[test]]
+name = "application"
+path = "tests/application.rs"

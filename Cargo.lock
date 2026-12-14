@@ -9,6 +9,9 @@ version = "0.1.0"
 [[package]]
 name = "reditui-application"
 version = "0.1.0"
+dependencies = [
+ "reditui-domain",
+]
 
 [[package]]
 name = "reditui-domain"
