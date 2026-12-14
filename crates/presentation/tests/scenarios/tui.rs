@@ -91,3 +91,65 @@ fn renders_subreddit_and_post_rows() {
     assert!(rendered.contains("A title"));
     assert!(rendered.contains("author"));
 }
+#[test]
+fn refresh_navigation_clears_the_cursor() {
+    let request = reditui_application::ListPostsRequest::new(
+        "rust".to_owned(),
+        25,
+        Some("t3_previous".to_owned()),
+    );
+    let response = ListPostsResponse::new(Vec::new(), Some("t3_next".to_owned()));
+
+    let command = reditui_presentation::tui::runner::navigation_command(
+        crossterm::event::KeyCode::Char('r'),
+        &request,
+        &response,
+    );
+
+    assert_eq!(
+        command,
+        Some(
+            reditui_presentation::tui::runner::NavigationCommand::Reload(
+                reditui_application::ListPostsRequest::new("rust".to_owned(), 25, None),
+            )
+        )
+    );
+}
+
+#[test]
+fn next_page_navigation_forwards_the_response_cursor() {
+    let request = reditui_application::ListPostsRequest::new("rust".to_owned(), 25, None);
+    let response = ListPostsResponse::new(Vec::new(), Some("t3_next".to_owned()));
+
+    let command = reditui_presentation::tui::runner::navigation_command(
+        crossterm::event::KeyCode::Char('n'),
+        &request,
+        &response,
+    );
+
+    assert_eq!(
+        command,
+        Some(
+            reditui_presentation::tui::runner::NavigationCommand::Reload(
+                reditui_application::ListPostsRequest::new(
+                    "rust".to_owned(),
+                    25,
+                    Some("t3_next".to_owned()),
+                ),
+            )
+        )
+    );
+}
+#[test]
+fn next_page_navigation_is_ignored_without_a_cursor() {
+    let request = reditui_application::ListPostsRequest::new("rust".to_owned(), 25, None);
+    let response = ListPostsResponse::new(Vec::new(), None);
+
+    let command = reditui_presentation::tui::runner::navigation_command(
+        crossterm::event::KeyCode::PageDown,
+        &request,
+        &response,
+    );
+
+    assert_eq!(command, None);
+}
