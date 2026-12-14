@@ -1,5 +1,8 @@
 # Application layer
 
+Navigation: [user guide](../../README.md) · [domain](domain.md) · [infrastructure](infrastructure.md) ·
+[presentation](presentation.md)
+
 The `reditui-application` crate coordinates the listing use case through ports. It owns
 application requests, responses, and error contracts while depending on the domain model for
 commands, events, and validation.
@@ -68,35 +71,30 @@ construct another application service and does not import infrastructure modules
 
 ## Integration tests and fakes
 
-Application integration tests live under `crates/application/tests/`, not in production source.
-The `tests/application.rs` entrypoint loads `tests/mod.rs`; scenarios are grouped under
-`tests/scenarios/`, and shared test doubles are under `tests/common/fakes/`.
+Application integration tests live under `crates/application/tests/`. The entrypoint loads
+`tests/mod.rs`; scenarios are under `tests/scenarios/`, with shared fakes under
+`tests/common/fakes/`.
 
-`list_posts_service.rs` covers these behaviors:
-
-- mapping a domain listing event into response DTOs;
-- forwarding subreddit, limit, and cursor values to the outbound command;
-- rejecting an invalid subreddit before calling the outbound port;
-- rejecting a limit above 100 before calling the outbound port;
-- rejecting a zero limit before calling the outbound port; and
-- mapping an outbound failure into `ListPostsError`.
-
-Each scenario-specific fake implements `RedditPostsPort` in its own file. The success and
-forwarding fakes record received commands and return a configured event; the outbound-error fake
-records the command and returns a configured `RedditPostsPortError`. This keeps service tests
-deterministic while exercising the real application orchestration and error mapping.
+The service tests cover response mapping, exact command forwarding, invalid subreddit and limit
+rejection before the outbound call, and outbound-error mapping. Each scenario fake implements
+`RedditPostsPort` in its own file and records commands or returns the configured result, keeping
+the orchestration and error mapping deterministic.
 
 ## Dependency direction
 
 `reditui-application` declares exactly one dependency: the workspace `reditui-domain` crate.
-Its production source imports domain types and the Rust standard library; it has no HTTP, JSON,
-Ratatui, Clap, filesystem, or runtime dependency. Outer adapters provide implementations of the
-outbound port, while callers use the inbound port, so dependencies point inward:
+It imports domain types and the Rust standard library only. It has no HTTP, JSON, Ratatui, Clap,
+filesystem, or runtime dependency.
 
 ```text
 infrastructure adapter -> application ports/service -> domain
 presentation caller    -> application inbound port
 ```
 
-The application layer must keep infrastructure concerns behind its port contracts and must not
-make domain or presentation depend on application implementation details.
+Infrastructure implements outbound ports; presentation calls inbound ports. The application layer
+must keep infrastructure concerns behind contracts and must not make domain depend on it.
+
+## Continue reading
+
+[User guide](../../README.md) · [domain](domain.md) · [infrastructure](infrastructure.md) ·
+[presentation](presentation.md)
