@@ -1,0 +1,184 @@
+rules:
+  - id: rust-related-domain-no-outward-dependencies
+    languages:
+      - rust
+    message: "Domain crates must not depend on application, infrastructure, or presentation crates."
+    severity: ERROR
+    metadata:
+      category: architecture
+      technology: [rust]
+      confidence: HIGH
+      scope: conventional-hexagonal
+    paths:
+      include:
+        - "/crates/domain/src/**"
+    patterns:
+      - pattern-regex: '(?m)^\s*(?:(?:pub(?:\([^)]*\))?\s+)?use|extern\s+crate)\s+(?:(?:crate|self|super)::)?(?:reditui_)?(?:application|infrastructure|presentation)\b'
+
+  - id: rust-related-application-no-outward-dependencies
+    languages:
+      - rust
+    message: "Application crates must not depend on infrastructure or presentation crates; collaborate through ports."
+    severity: ERROR
+    metadata:
+      category: architecture
+      technology: [rust]
+      confidence: HIGH
+      scope: conventional-hexagonal
+    paths:
+      include:
+        - "/crates/application/src/**"
+    patterns:
+      - pattern-regex: '(?m)^\s*(?:(?:pub(?:\([^)]*\))?\s+)?use|extern\s+crate)\s+(?:(?:crate|self|super)::)?(?:reditui_)?(?:infrastructure|presentation)\b'
+
+  - id: rust-related-infrastructure-no-presentation-dependency
+    languages:
+      - rust
+    message: "Infrastructure crates must not depend on presentation crates."
+    severity: ERROR
+    metadata:
+      category: architecture
+      technology: [rust]
+      confidence: HIGH
+      scope: conventional-hexagonal
+    paths:
+      include:
+        - "/crates/infrastructure/src/**"
+    patterns:
+      - pattern-regex: '(?m)^\s*(?:(?:pub(?:\([^)]*\))?\s+)?use|extern\s+crate)\s+(?:(?:crate|self|super)::)?(?:reditui_)?presentation\b'
+
+  - id: rust-related-presentation-no-infrastructure-dependency
+    languages:
+      - rust
+    message: "Presentation handlers must not import concrete infrastructure adapters."
+    severity: ERROR
+    metadata:
+      category: architecture
+      technology: [rust]
+      confidence: HIGH
+      scope: conventional-hexagonal
+    paths:
+      include:
+        - "/crates/presentation/src/**"
+      exclude:
+        - "/crates/presentation/src/composition_root/**"
+    patterns:
+      - pattern-regex: '(?m)^\s*(?:(?:pub(?:\([^)]*\))?\s+)?use|extern\s+crate)\s+(?:(?:crate|self|super)::)?(?:reditui_)?infrastructure\b'
+
+  - id: rust-related-presentation-no-qualified-infrastructure-references
+    languages:
+      - rust
+    message: "Presentation handlers must not reference concrete infrastructure types by qualified path."
+    severity: ERROR
+    metadata:
+      category: architecture
+      technology: [rust]
+      confidence: HIGH
+      scope: conventional-hexagonal
+    paths:
+      include:
+        - "/crates/presentation/src/**"
+      exclude:
+        - "/crates/presentation/src/composition_root/**"
+    patterns:
+      - pattern-regex: '\breditui_infrastructure::'
+
+  - id: rust-related-application-service-no-inbound-port-fields
+    languages:
+      - rust
+    message: "Application services may inject outbound ports only; inbound ports are implemented, not injected."
+    severity: ERROR
+    metadata:
+      category: architecture
+      technology: [rust]
+      confidence: HIGH
+      scope: conventional-hexagonal
+    paths:
+      include:
+        - "/crates/application/src/services/**"
+    patterns:
+      - pattern-regex: '\bdyn\s+ListPostsPort\b'
+
+  - id: rust-related-application-ports-use-direction-directories
+    languages:
+      - rust
+    message: "Application port declarations must live under ports/inbound or ports/outbound."
+    severity: ERROR
+    metadata:
+      category: architecture
+      technology: [rust]
+      confidence: MEDIUM
+      scope: conventional-hexagonal
+    paths:
+      include:
+        - "/crates/application/src/**"
+      exclude:
+        - "/crates/application/src/ports/inbound/**"
+        - "/crates/application/src/ports/outbound/**"
+    patterns:
+      - pattern-regex: '(?m)^\s*(?:(?:pub(?:\([^)]*\))?|unsafe)\s+)*(?:trait|struct)\s+\w*(?:Port|Gateway|Repository|UseCase)\w*\b'
+
+  - id: rust-related-ports-must-use-traits
+    languages:
+      - rust
+    message: "Ports must use trait abstractions instead of concrete structs."
+    severity: ERROR
+    metadata:
+      category: architecture
+      technology: [rust]
+      confidence: MEDIUM
+      scope: conventional-hexagonal
+    paths:
+      include:
+        - "/crates/application/src/ports/inbound/**"
+        - "/crates/application/src/ports/outbound/**"
+    patterns:
+      - pattern-regex: '(?m)^\s*(?:(?:pub(?:\([^)]*\))?|unsafe)\s+)*struct\s+\w*(?:Port|Gateway|Repository|UseCase)\w*\b'
+
+  - id: rust-related-inbound-port-no-non-execute-methods
+    languages:
+      - rust
+    message: "Inbound ports must expose one execute method and no additional methods."
+    severity: ERROR
+    metadata:
+      category: architecture
+      technology: [rust]
+      confidence: MEDIUM
+      scope: conventional-hexagonal
+    paths:
+      include:
+        - "/crates/application/src/ports/inbound/**"
+    patterns:
+      - pattern-regex: '(?s)\b(?:pub(?:\([^)]*\))?\s+)?trait\s+\w*Port\w*\s*\{[^}]*\bfn\s+(?!execute\b)\w+\s*\('
+
+  - id: rust-related-inbound-port-requires-execute
+    languages:
+      - rust
+    message: "Inbound ports must define an execute method."
+    severity: ERROR
+    metadata:
+      category: architecture
+      technology: [rust]
+      confidence: MEDIUM
+      scope: conventional-hexagonal
+    paths:
+      include:
+        - "/crates/application/src/ports/inbound/**"
+    patterns:
+      - pattern-regex: '(?s)\b(?:pub(?:\([^)]*\))?\s+)?trait\s+\w*Port\w*\s*\{(?![^}]*\bfn\s+execute\s*\()[^}]*\}'
+
+  - id: rust-related-outbound-port-no-generic-method-names
+    languages:
+      - rust
+    message: "Outbound port methods must use expressive names instead of generic verbs."
+    severity: ERROR
+    metadata:
+      category: architecture
+      technology: [rust]
+      confidence: MEDIUM
+      scope: conventional-hexagonal
+    paths:
+      include:
+        - "/crates/application/src/ports/outbound/**"
+    patterns:
+      - pattern-regex: '(?m)^\s*(?:async\s+)?fn\s+(?:do|handle|process|perform|call|run|execute)\s*\('

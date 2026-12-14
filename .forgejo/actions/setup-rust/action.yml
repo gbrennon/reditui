@@ -1,0 +1,8 @@
+name: Setup Rust toolchain
+description: Install or update the stable Rust toolchain and required components
+runs:
+  using: composite
+  steps:
+    - name: Prepare Rust toolchain
+      shell: bash
+      run: ./scripts/setup_rust.sh

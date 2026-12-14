@@ -1,0 +1,14 @@
+rules:
+  - id: rust-related-no-control-flow-nesting-above-2
+    languages:
+      - rust
+    message: "Control-flow nesting exceeds maximum depth of 2; extract a helper function."
+    severity: ERROR
+    metadata:
+      category: maintainability
+      technology: [rust]
+      confidence: MEDIUM
+      scope: conventional-hexagonal
+    patterns:
+      - pattern-regex: >-
+          (?s)\b(?:if|for|while|loop|match)\b[^{};]*\{(?:(?!\}).)*\b(?:if|for|while|loop|match)\b[^{};]*\{(?:(?!\}).)*\b(?:if|for|while|loop|match)\b[^{};]*\{

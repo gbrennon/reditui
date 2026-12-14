@@ -1,0 +1,52 @@
+rules:
+  - id: rust-related-struct-fields-must-not-be-public
+    languages:
+      - rust
+    message: "Struct fields must not be public; expose behavior instead."
+    severity: ERROR
+    metadata:
+      category: conventions
+      technology: [rust]
+      confidence: HIGH
+      scope: conventional-hexagonal
+    patterns:
+      - pattern-regex: '(?m)^\s*pub(?:\([^)]*\))?\s+(?!fn\b|const\b|static\b|mod\b|use\b|type\b|enum\b|struct\b|trait\b|async\b|unsafe\b|extern\b)\w+\s*:'
+
+  - id: rust-related-no-public-tuple-struct-fields
+    languages:
+      - rust
+    message: "Tuple struct fields must not be public; encapsulate the inner value."
+    severity: ERROR
+    metadata:
+      category: conventions
+      technology: [rust]
+      confidence: HIGH
+      scope: conventional-hexagonal
+    patterns:
+      - pattern-regex: '(?m)^\s*pub(?:\([^)]*\))?\s+struct\s+\w+\s*\(\s*pub\b'
+
+  - id: rust-related-no-setters
+    languages:
+      - rust
+    message: "Setters are not allowed; expose intention-revealing behavior instead."
+    severity: ERROR
+    metadata:
+      category: conventions
+      technology: [rust]
+      confidence: HIGH
+      scope: conventional-hexagonal
+    patterns:
+      - pattern-regex: '\bfn\s+set_\w+\s*\('
+
+  - id: rust-related-no-inline-production-modules
+    languages:
+      - rust
+    message: "Inline production modules are not allowed; use a separate module file."
+    severity: ERROR
+    metadata:
+      category: conventions
+      technology: [rust]
+      confidence: HIGH
+      scope: conventional-hexagonal
+    patterns:
+      - pattern-regex: '(?m)^\s*(?:pub(?:\([^)]*\))?\s+)?mod\s+(?!\w*tests?\b)\w+\s*\{'

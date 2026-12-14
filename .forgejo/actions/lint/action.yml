@@ -1,0 +1,8 @@
+name: Lint Rust workspace
+description: Run Clippy and Semgrep with warnings denied
+runs:
+  using: composite
+  steps:
+    - name: Run lint gates
+      shell: bash
+      run: ./scripts/check_lint.sh

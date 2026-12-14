@@ -1,0 +1,8 @@
+name: Test Rust workspace
+description: Run all workspace tests
+runs:
+  using: composite
+  steps:
+    - name: Run workspace tests
+      shell: bash
+      run: ./scripts/run_tests.sh
