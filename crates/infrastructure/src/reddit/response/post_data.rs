@@ -1,7 +1,7 @@
 use serde::Deserialize;
 
 #[derive(Debug, Deserialize)]
-pub(crate) struct PostData {
+pub struct PostData {
     id: String,
     title: String,
     author: Option<String>,
@@ -10,23 +10,23 @@ pub(crate) struct PostData {
 }
 
 impl PostData {
-    pub(crate) fn id(&self) -> &str {
+    pub fn id(&self) -> &str {
         &self.id
     }
 
-    pub(crate) fn title(&self) -> &str {
+    pub fn title(&self) -> &str {
         &self.title
     }
 
-    pub(crate) fn author(&self) -> Option<&str> {
+    pub fn author(&self) -> Option<&str> {
         self.author.as_deref()
     }
 
-    pub(crate) fn score(&self) -> i64 {
+    pub fn score(&self) -> i64 {
         self.score
     }
 
-    pub(crate) fn url(&self) -> &str {
+    pub fn url(&self) -> &str {
         &self.url
     }
 }
