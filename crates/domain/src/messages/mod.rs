@@ -1,5 +1,5 @@
 pub mod commands;
 pub mod events;
 
-pub use commands::ListNewPostsCommand;
+pub use commands::{GetPostDetailsCommand, ListNewPostsCommand};
 pub use events::SubredditPostsListed;
