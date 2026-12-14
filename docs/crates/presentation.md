@@ -1,26 +1,20 @@
 # Presentation layer
 
-The `reditui-presentation` crate is the outer presentation layer. It composes the
-application inbound contract with the terminal user interface (TUI), while keeping
-HTTP, Reddit wire formats, and infrastructure construction out of handlers and TUI
-rendering code.
+Navigation: [user guide](../../README.md) · [domain](domain.md) · [application](application.md) ·
+[infrastructure](infrastructure.md)
 
-## Composition-root wiring
+`reditui-presentation` composes the application inbound contract with the terminal UI. HTTP,
+Reddit wire formats, and adapter construction stay outside handlers and rendering code.
 
-`CompositionRoot::compose` is the presentation construction path from infrastructure
-to the running application:
+## Composition root
 
-1. The root CLI creates a `RedditApiConfig` and passes it to
-   `ApplicationContainer::new`.
-2. The container constructs and owns the configured `RedditPostsAdapter`.
-3. `ApplicationContainer::list_posts_port` injects that adapter into the application
-   `ListPostsService` and returns the service as `Box<dyn ListPostsPort>`.
-4. `CompositionRoot::compose` passes that application inbound port to
-   `ListPostsHandler::new` and creates a `PresentationApplication` with the handler.
-5. `PresentationApplication` owns the handler and a `TuiRunner`; its `run` method
-   creates a `ListPostsRequest` and delegates the session to the runner.
+`CompositionRoot::compose` is the only presentation construction path:
 
-The resulting dependency direction is inward at the handler boundary:
+1. The root CLI creates `RedditApiConfig` and `ApplicationContainer`.
+2. The container builds `RedditPostsAdapter` and injects it into `ListPostsService`.
+3. The container returns `Box<dyn ListPostsPort>`.
+4. `CompositionRoot` injects that port into `ListPostsHandler` and creates the application.
+5. `PresentationApplication::run` maps CLI values to `ListPostsRequest` and starts `TuiRunner`.
 
 ```text
 root CLI -> CompositionRoot -> ApplicationContainer
@@ -28,104 +22,62 @@ root CLI -> CompositionRoot -> ApplicationContainer
                          -> TuiRunner
 ```
 
-The infrastructure adapter remains behind the application ports. The presentation
-crate can use the infrastructure container at this single composition seam, but its
-application behavior is expressed through application contracts.
+The infrastructure container is used only at this composition seam. Handler behavior is expressed
+through application contracts.
 
 ## Handler boundary
 
-`ListPostsHandler` has one private dependency: an injected
-`Box<dyn ListPostsPort>`. Its `handle` method accepts a `ListPostsRequest` and returns
-either a `ListPostsResponse` or `ListPostsError` by directly delegating to that
-inbound port.
+`ListPostsHandler` owns one private `Box<dyn ListPostsPort>`. `handle` accepts a
+`ListPostsRequest` and returns the inbound port's `ListPostsResponse` or `ListPostsError`.
 
-The handler does not construct services, perform HTTP requests, decode JSON, or
-know about Reddit adapters. It imports only application request, response, error,
-and inbound-port types. This keeps handler tests independent of infrastructure and
-makes the application use case replaceable at the presentation boundary.
+The handler does not construct services, perform HTTP, decode JSON, or know Reddit adapters.
+`PresentationError` wraps application and terminal errors without exposing infrastructure types.
 
-`PresentationApplication` converts the CLI's subreddit and limit values into the
-application request. Presentation errors wrap application and terminal I/O errors
-without exposing infrastructure error types.
+## TUI and terminal lifecycle
 
-## TUI boundary and terminal lifecycle
+The `tui` module owns Ratatui rendering and Crossterm lifecycle work:
 
-The `tui` module owns Ratatui rendering and Crossterm terminal lifecycle concerns:
+- `PostsView` renders the subreddit, post title, author, and score.
+- `TuiRunner` enters raw mode and the alternate screen, draws loading, then calls the handler.
+- Successful responses render through `PostsView`; errors render an error paragraph and return.
+- The session stays open until `q` or `Esc` is pressed.
+- Every exit path disables raw mode, leaves the alternate screen, and restores the cursor.
+- Setup and cleanup failures become `PresentationError`; cleanup errors are combined with a primary
+  error when both occur.
 
-- `PostsView` renders the subreddit title and each post's title, author, and score
-  from `ListPostsResponse`.
-- `TuiRunner` enters raw mode and the alternate screen, creates a Crossterm-backed
-  Ratatui terminal, and draws the loading state before calling the handler.
-- A successful handler response is rendered by `PostsView`. An application error is
-  rendered as an error paragraph and returned after the session ends.
-- The runner keeps the session active until it receives `q` or `Esc`, polling for key
-  events at a short interval.
-- On every exit path, the runner disables raw mode, leaves the alternate screen, and
-  shows the cursor. If setup or cleanup fails, those terminal errors are converted to
-  `PresentationError`; cleanup failures are combined with the primary error when both
-  occur.
+## Loading indicator
 
-The runner keeps the user session open after the initial fetch rather than exiting
-immediately after rendering. Terminal restoration is part of the runner's lifecycle
-responsibility, so the command returns with the terminal state cleaned up even when
-rendering, input polling, or the handler reports an error.
+`LoadingIndicator` wraps `throbber-widgets-tui` with a private `Throbber` and `ThrobberState`.
+`new` selects `BRAILLE_SIX` and `WhichUse::Spin`, `tick` calls `calc_next`, and `render` uses
+Ratatui's stateful-widget API.
 
-## `LoadingIndicator`
+Rendering returns safely for empty areas and uses saturating arithmetic to center the line in a
+small terminal. The wrapper does not perform application work or terminal I/O.
 
-`LoadingIndicator` is a small presentation wrapper around the
-`throbber-widgets-tui` widget. It owns a private `Throbber` and `ThrobberState` and
-exposes three operations:
+## CLI usage
 
-- `new` configures the default throbber with the `BRAILLE_SIX` symbol set and
-  spinning mode, then applies the supplied label.
-- `tick` advances the state with `ThrobberState::calc_next`.
-- `render` draws the current state through Ratatui's stateful-widget API.
+The root package owns Clap parsing only. It accepts a positional subreddit and `--limit`/`-l`
+(default 25), then builds configuration and composition. It does not render Ratatui widgets.
 
-Before calculating its drawing rectangle, `render` returns for a zero-width or
-zero-height area. For non-empty areas it uses saturating arithmetic to center the
-line and clamps the width to the available area, so a small terminal cannot cause
-coordinate underflow or an invalid draw rectangle. The runner draws the loading
-indicator before the handler call and advances it once; the wrapper itself does not
-perform application work or terminal I/O.
-
-## Root CLI responsibility and help path
-
-The root `reditui` package owns command-line parsing only. Its `src/main.rs` remains a
-thin entry point that calls `CliRunner::run`. The CLI module uses Clap to parse a
-positional subreddit and a `--limit`/`-l` value (defaulting to 25), then creates the
-Reddit API configuration and infrastructure container before handing composition to
-`CompositionRoot`. It does not render Ratatui widgets or manage terminal state.
-
-The root manifest depends on Clap, `reditui-infrastructure`, and
-`reditui-presentation`. Ratatui, Crossterm, and the throbber widget are presentation
-concerns; HTTP and serialization dependencies stay in infrastructure. The command's
-help path is therefore available without starting the TUI:
-
-```text
+```bash
 cargo run -- --help
+cargo run -- rust
+cargo run -- rust --limit 10
 ```
 
-Clap prints the command name and description (`Browse newest Reddit posts`) together
-with the positional subreddit argument and limit option, then exits before the
-composition or terminal session starts.
+The help command exits before starting the TUI. The current CLI performs one newest-post request;
+authentication, comments, voting, saving, search, and interactive pagination are not implemented.
 
-## Injected-fake and `TestBackend` tests
+## Tests
 
-Presentation integration tests are registered as the `presentation` target under
-`crates/presentation/tests/`. The test entry point loads scenario modules, with
-shared fakes under `tests/common/fakes/` and scenario-specific tests under
-`tests/scenarios/` rather than in production source.
+Presentation integration tests live under `crates/presentation/tests/`, with shared fakes and
+scenario modules outside production source. Handler tests verify request forwarding and error
+propagation with injected `ListPostsPort` fakes.
 
-Handler scenarios inject a fake `ListPostsPort` into `ListPostsHandler`:
+Ratatui `TestBackend` tests verify subreddit/post labels, a Braille spinner, tick advancement, and
+safe rendering into an empty area. Tests avoid Reddit credentials, live network calls, and terminal
+side effects.
 
-- the forwarding fake records the exact `ListPostsRequest` and returns a configured
-  response;
-- the response scenario verifies that the handler returns the inbound response; and
-- the error fake returns a configured `ListPostsError`, verifying error propagation.
+## Continue reading
 
-TUI scenarios use Ratatui's `TestBackend` instead of a real terminal. They verify
-that `PostsView` renders the subreddit and post rows, and that `LoadingIndicator`
-renders its label and a Braille spinner symbol, changes symbols after `tick`, and
-returns safely when given an empty area. These tests observe rendered buffer content
-and exercise injected collaborators without Reddit credentials, live network calls,
-or terminal side effects.
+See the [user guide](../../README.md) for prerequisites, troubleshooting, and development checks.
