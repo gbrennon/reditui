@@ -156,7 +156,13 @@ impl RedditAuthAdapter {
         let mut url = Url::parse(base_url).map_err(|error| {
             RedditAuthenticationError::new(format!("invalid Reddit base URL: {error}"))
         })?;
-        url.set_path(path);
+        let base_path = url.path().trim_end_matches('/');
+        let endpoint_path = if base_path.is_empty() {
+            path.to_owned()
+        } else {
+            format!("{base_path}{path}")
+        };
+        url.set_path(&endpoint_path);
         url.set_query(None);
         url.set_fragment(None);
         Ok(url)
