@@ -49,6 +49,8 @@ repeat `--login` for a later invocation.
 
 The CLI uses `https://www.reddit.com` for authorization, `https://oauth.reddit.com` for
 authenticated API requests, and the user-agent `reditui/0.1.0`.
+While browsing, press `r` to refresh the current subreddit from the first page, `n` or
+`PageDown` to fetch the next page when Reddit provides a cursor, and `q` or `Esc` to quit.
 
 ## Troubleshooting
 

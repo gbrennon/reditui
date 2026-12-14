@@ -30,11 +30,10 @@ impl<'a> PostsView<'a> {
                 ])
             })
             .collect::<Vec<_>>();
-        let list = List::new(rows).block(
-            Block::default()
-                .borders(Borders::ALL)
-                .title(format!("r/{}", self.subreddit)),
-        );
+        let list = List::new(rows).block(Block::default().borders(Borders::ALL).title(format!(
+            "r/{} | r: refresh | n/PageDown: next page | q/Esc: quit",
+            self.subreddit
+        )));
         frame.render_widget(list, area);
     }
 }
