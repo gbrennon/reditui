@@ -1,0 +1,36 @@
+when:
+  method: GET
+  path: /r/rust%2Ffoo/new.json
+  query_param:
+    - name: limit
+      value: "25"
+    - name: after
+      value: after-token
+  header:
+    - name: user-agent
+      value: reditui-test/0.1
+then:
+  status: 200
+  header:
+    - name: content-type
+      value: application/json
+  body: |-
+    {
+      "kind": "Listing",
+      "data": {
+        "after": "t3_next",
+        "dist": 1,
+        "children": [
+          {
+            "kind": "t3",
+            "data": {
+              "id": "abc123",
+              "title": "A fixture post",
+              "author": "alice",
+              "score": 42,
+              "url": "https://example.test/posts/abc123"
+            }
+          }
+        ]
+      }
+    }
