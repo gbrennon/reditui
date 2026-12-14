@@ -7,6 +7,8 @@ pub struct PostData {
     author: Option<String>,
     score: i64,
     url: String,
+    #[serde(default)]
+    selftext: String,
 }
 
 impl PostData {
@@ -28,5 +30,8 @@ impl PostData {
 
     pub fn url(&self) -> &str {
         &self.url
+    }
+    pub fn selftext(&self) -> &str {
+        &self.selftext
     }
 }

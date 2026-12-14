@@ -1,0 +1,17 @@
+when:
+  method: GET
+  path: /r/rust/comments/abc123.json
+  query_param:
+    - name: depth
+      value: "1"
+    - name: limit
+      value: "100"
+  header:
+    - name: user-agent
+      value: reditui-test/0.1
+then:
+  status: 503
+  header:
+    - name: content-type
+      value: application/json
+  body: '{"error":"unavailable"}'
