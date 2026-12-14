@@ -5,4 +5,4 @@ pub mod tui;
 
 pub use composition_root::{CompositionRoot, PresentationApplication};
 pub use errors::PresentationError;
-pub use handler::ListPostsHandler;
+pub use handler::{GetPostDetailsHandler, ListPostsHandler};
