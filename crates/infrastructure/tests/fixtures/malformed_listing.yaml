@@ -1,0 +1,17 @@
+when:
+  method: GET
+  path: /r/rust/new.json
+  query_param:
+    - name: limit
+      value: "25"
+    - name: after
+      value: after-token
+  header:
+    - name: user-agent
+      value: reditui-test/0.1
+then:
+  status: 200
+  header:
+    - name: content-type
+      value: application/json
+  body: '{"kind":"Listing","data":{"children":'
