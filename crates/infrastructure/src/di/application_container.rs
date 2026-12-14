@@ -39,6 +39,13 @@ impl ApplicationContainer {
             .complete_authentication(request, code, state)
     }
 
+    pub fn with_authenticated_session(mut self, session: &RedditSession) -> Self {
+        self.reddit_posts_adapter = self
+            .reddit_posts_adapter
+            .with_authenticated_session(session);
+        self
+    }
+
     pub fn list_posts_port(self) -> Box<dyn ListPostsPort> {
         Box::new(ListPostsService::new(Box::new(self.reddit_posts_adapter)))
     }
