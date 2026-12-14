@@ -9,7 +9,7 @@ impl RedditApiConfig {
     pub fn new(base_url: impl Into<String>, user_agent: impl Into<String>) -> Self {
         let base_url = base_url.into();
         Self {
-            oauth_base_url: base_url.clone(),
+            oauth_base_url: "https://oauth.reddit.com".to_owned(),
             base_url,
             user_agent: user_agent.into(),
         }
