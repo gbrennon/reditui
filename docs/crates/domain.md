@@ -1,5 +1,8 @@
 # Domain layer
 
+Navigation: [user guide](../../README.md) · [application](application.md) ·
+[infrastructure](infrastructure.md) · [presentation](presentation.md)
+
 The `reditui-domain` crate models Reddit post listings without infrastructure concerns.
 Its module taxonomy is organized around aggregates, entities, value objects, errors, and messages.
 
@@ -46,3 +49,10 @@ The domain layer is dependency-free. Its package manifest has no dependencies, a
 imports only domain modules and the Rust standard library. Domain code must not import outward
 layers such as application, infrastructure, or presentation; those layers depend on domain, not the
 reverse.
+
+## Continue reading
+
+- [Application layer](application.md): turns user requests into domain commands.
+- [Infrastructure layer](infrastructure.md): fetches Reddit data through adapters.
+- [Presentation layer](presentation.md): connects the CLI and TUI to the application.
+- [User guide](../../README.md): install and run `reditui`.
