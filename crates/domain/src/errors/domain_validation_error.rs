@@ -9,7 +9,7 @@ pub struct DomainValidationError {
 }
 
 impl DomainValidationError {
-    pub(crate) fn new(message: &'static str) -> Self {
+    pub fn new(message: &'static str) -> Self {
         Self {
             message: message.to_owned(),
         }
