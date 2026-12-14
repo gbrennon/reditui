@@ -17,6 +17,35 @@ use crate::{
     tui::{posts_view::PostsView, widgets::loading_indicator::LoadingIndicator},
 };
 
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum NavigationCommand {
+    Quit,
+    Reload(ListPostsRequest),
+}
+
+pub fn navigation_command(
+    key: KeyCode,
+    request: &ListPostsRequest,
+    response: &reditui_application::ListPostsResponse,
+) -> Option<NavigationCommand> {
+    match key {
+        KeyCode::Char('q') | KeyCode::Esc => Some(NavigationCommand::Quit),
+        KeyCode::Char('r') => Some(NavigationCommand::Reload(ListPostsRequest::new(
+            request.subreddit().to_owned(),
+            request.limit(),
+            None,
+        ))),
+        KeyCode::Char('n') | KeyCode::PageDown => response.after().map(|after| {
+            NavigationCommand::Reload(ListPostsRequest::new(
+                request.subreddit().to_owned(),
+                request.limit(),
+                Some(after.to_owned()),
+            ))
+        }),
+        _ => None,
+    }
+}
+
 pub struct TuiRunner;
 
 impl Default for TuiRunner {
@@ -122,33 +151,66 @@ impl TuiRunner {
         &self,
         terminal: &mut Terminal<CrosstermBackend<io::Stdout>>,
         subreddit: &str,
-        request: ListPostsRequest,
+        mut request: ListPostsRequest,
         handler: &ListPostsHandler,
     ) -> Result<(), PresentationError> {
+        loop {
+            match Self::run_page(terminal, subreddit, &request, handler)? {
+                NavigationCommand::Quit => return Ok(()),
+                NavigationCommand::Reload(next_request) => request = next_request,
+            }
+        }
+    }
+
+    fn run_page(
+        terminal: &mut Terminal<CrosstermBackend<io::Stdout>>,
+        subreddit: &str,
+        request: &ListPostsRequest,
+        handler: &ListPostsHandler,
+    ) -> Result<NavigationCommand, PresentationError> {
         let mut loading = LoadingIndicator::new("Fetching posts");
         terminal
             .draw(|frame| loading.render(frame, frame.area()))
             .map_err(PresentationError::from)?;
         loading.tick();
 
-        match handler.handle(request) {
+        match handler.handle(request.clone()) {
             Ok(response) => {
                 let view = PostsView::new(subreddit, &response);
                 terminal
                     .draw(|frame| view.render(frame, frame.area()))
                     .map_err(PresentationError::from)?;
-                Self::wait_for_exit()
+                Self::wait_for_navigation(request, &response)
             }
-            Err(error) => {
-                Self::render_error(terminal, &error)?;
-                match Self::wait_for_exit() {
-                    Ok(()) => Err(error.into()),
-                    Err(wait_error) => Err(Self::combine_errors(
-                        error.into(),
-                        wait_error,
-                        "waiting for exit failed",
-                    )),
-                }
+            Err(error) => Self::handle_page_error(terminal, error),
+        }
+    }
+
+    fn handle_page_error(
+        terminal: &mut Terminal<CrosstermBackend<io::Stdout>>,
+        error: ListPostsError,
+    ) -> Result<NavigationCommand, PresentationError> {
+        Self::render_error(terminal, &error)?;
+        match Self::wait_for_exit() {
+            Ok(()) => Err(error.into()),
+            Err(wait_error) => Err(Self::combine_errors(
+                error.into(),
+                wait_error,
+                "waiting for exit failed",
+            )),
+        }
+    }
+
+    fn wait_for_navigation(
+        request: &ListPostsRequest,
+        response: &reditui_application::ListPostsResponse,
+    ) -> Result<NavigationCommand, PresentationError> {
+        loop {
+            if event::poll(Duration::from_millis(100))?
+                && let Some(key_event) = event::read()?.as_key_press_event()
+                && let Some(command) = navigation_command(key_event.code, request, response)
+            {
+                return Ok(command);
             }
         }
     }
