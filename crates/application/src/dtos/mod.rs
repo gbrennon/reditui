@@ -1,5 +1,5 @@
 pub mod requests;
 pub mod responses;
 
-pub use requests::ListPostsRequest;
-pub use responses::{ListPostsResponse, PostResponse};
+pub use requests::{GetPostDetailsRequest, ListPostsRequest};
+pub use responses::{CommentResponse, ListPostsResponse, PostDetailsResponse, PostResponse};
