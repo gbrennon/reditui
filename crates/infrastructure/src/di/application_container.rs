@@ -1,4 +1,6 @@
-use reditui_application::{ListPostsPort, ListPostsService};
+use reditui_application::{
+    GetPostDetailsPort, GetPostDetailsService, ListPostsPort, ListPostsService,
+};
 
 use crate::{
     AuthenticatedSession, OAuthAuthorizationRequest, RedditApiConfig, RedditAuthAdapter,
@@ -7,15 +9,18 @@ use crate::{
 
 pub struct ApplicationContainer {
     reddit_posts_adapter: RedditPostsAdapter,
+    reddit_post_details_adapter: RedditPostsAdapter,
     reddit_auth_adapter: RedditAuthAdapter,
 }
 
 impl ApplicationContainer {
     pub fn new(config: RedditApiConfig) -> Self {
         let auth_adapter = RedditAuthAdapter::new(config.clone());
-        let posts_adapter = RedditPostsAdapter::with_session(config, None);
+        let posts_adapter = RedditPostsAdapter::with_session(config.clone(), None);
+        let post_details_adapter = RedditPostsAdapter::with_session(config, None);
         Self {
             reddit_posts_adapter: posts_adapter,
+            reddit_post_details_adapter: post_details_adapter,
             reddit_auth_adapter: auth_adapter,
         }
     }
@@ -43,6 +48,9 @@ impl ApplicationContainer {
         self.reddit_posts_adapter = self
             .reddit_posts_adapter
             .with_authenticated_session(session);
+        self.reddit_post_details_adapter = self
+            .reddit_post_details_adapter
+            .with_authenticated_session(session);
         self
     }
 
@@ -55,5 +63,18 @@ impl ApplicationContainer {
             .reddit_posts_adapter
             .with_authenticated_session(session);
         Box::new(ListPostsService::new(Box::new(adapter)))
+    }
+    pub fn post_details_port(self) -> Box<dyn GetPostDetailsPort> {
+        Box::new(GetPostDetailsService::new(Box::new(
+            self.reddit_post_details_adapter,
+        )))
+    }
+
+    pub fn application_ports(self) -> (Box<dyn ListPostsPort>, Box<dyn GetPostDetailsPort>) {
+        let list_posts_port = Box::new(ListPostsService::new(Box::new(self.reddit_posts_adapter)));
+        let post_details_port = Box::new(GetPostDetailsService::new(Box::new(
+            self.reddit_post_details_adapter,
+        )));
+        (list_posts_port, post_details_port)
     }
 }
