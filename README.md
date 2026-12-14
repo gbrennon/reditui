@@ -4,14 +4,17 @@
 
 ## Status
 
-The current slice performs one read-only newest-post request and renders the result in a
-terminal UI. Authentication, comments, voting, saving, search, and interactive pagination
-are not implemented yet. Reddit may reject anonymous requests with `403 Forbidden`.
+The current slice performs one newest-post request and renders the result in a terminal UI.
+OAuth login is available for the same invocation. Comments, voting, saving, search, and
+interactive pagination are not implemented yet. Reddit may reject anonymous requests with
+`403 Forbidden`.
 
 ## Requirements
 
 - Rust stable with `cargo` and `rustup`.
 - Network access to Reddit for live requests.
+- A Reddit installed-app client ID for authenticated browsing.
+- The redirect URI `http://127.0.0.1:8765/callback` registered in the Reddit app.
 
 ## Run the application
 
@@ -33,17 +36,26 @@ Choose a limit from 1 through 100:
 cargo run -- rust --limit 10
 ```
 
-Quit the TUI with `q` or `Esc`.
+Authenticate with Reddit before fetching posts:
 
-The CLI currently uses `https://www.reddit.com` and the user-agent `reditui/0.1.0`.
-Those values are configured in the infrastructure composition path, not exposed as CLI flags.
+```bash
+cargo run -- rust --login --client-id YOUR_INSTALLED_APP_CLIENT_ID
+```
+
+The command prints the OAuth URL. Open it in a browser, approve the requested `identity read`
+scopes, and return to the terminal. The callback listener accepts only localhost HTTP redirects.
+Authentication and browsing happen in the same process; the session is not persisted yet, so
+repeat `--login` for a later invocation.
+
+The CLI uses `https://www.reddit.com` for authorization, `https://oauth.reddit.com` for
+authenticated API requests, and the user-agent `reditui/0.1.0`.
 
 ## Troubleshooting
 
-If Reddit returns `403 Forbidden`, the request reached Reddit but anonymous access was
-blocked. The application reports the error instead of panicking. Successful mapping and
-rendering are covered by captured HTTP fixtures and deterministic TUI tests; live Reddit
-success depends on Reddit access policy and credentials.
+If Reddit returns `403 Forbidden`, authenticate with `--login` and an installed-app client ID.
+The application reports HTTP errors instead of panicking. Successful OAuth mapping, bearer
+requests, post mapping, and rendering are covered by captured HTTP fixtures and deterministic
+TUI tests; live Reddit success still depends on Reddit access policy and credentials.
 
 ## Documentation map
 
