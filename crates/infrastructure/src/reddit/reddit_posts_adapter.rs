@@ -3,33 +3,52 @@ use reditui_domain::{
     ListNewPostsCommand, ListingCursor, Post, PostId, PostScore, PostTitle, SubredditFeed,
     SubredditPostsListed,
 };
-use reqwest::{Url, blocking::Client, header::USER_AGENT};
+use reqwest::{
+    Url,
+    blocking::Client,
+    header::{AUTHORIZATION, USER_AGENT},
+};
 
-use crate::config::RedditApiConfig;
+use crate::{auth::RedditSession, config::RedditApiConfig};
 
 use super::response::{ListingChild, ListingResponse};
 
 pub struct RedditPostsAdapter {
     client: Client,
     config: RedditApiConfig,
+    session: Option<RedditSession>,
 }
 
 impl RedditPostsAdapter {
     pub fn new(base_url: impl Into<String>, user_agent: impl Into<String>) -> Self {
+        Self::with_session(RedditApiConfig::new(base_url, user_agent), None)
+    }
+
+    pub fn with_session(config: RedditApiConfig, session: Option<RedditSession>) -> Self {
         Self {
             client: Client::new(),
-            config: RedditApiConfig::new(base_url, user_agent),
+            config,
+            session,
         }
     }
 
-    fn listing_url(&self, command: &ListNewPostsCommand) -> Result<Url, RedditPostsPortError> {
+    pub fn with_authenticated_session(mut self, session: &RedditSession) -> Self {
+        self.session = Some(session.clone());
+        self
+    }
+
+    fn listing_url(
+        &self,
+        command: &ListNewPostsCommand,
+        base_url_value: &str,
+    ) -> Result<Url, RedditPostsPortError> {
         if matches!(command.subreddit().as_str(), "." | "..") {
             return Err(RedditPostsPortError::new(
                 "subreddit name cannot be represented safely in a URL path",
             ));
         }
 
-        let mut base_url = Url::parse(self.config.base_url()).map_err(|error| {
+        let mut base_url = Url::parse(base_url_value).map_err(|error| {
             RedditPostsPortError::new(format!("invalid Reddit base URL: {error}"))
         })?;
         let base_query = base_url.query().map(str::to_owned);
@@ -124,11 +143,25 @@ impl RedditPostsPort for RedditPostsAdapter {
         &self,
         command: ListNewPostsCommand,
     ) -> Result<SubredditPostsListed, RedditPostsPortError> {
+        if self.session.as_ref().is_some_and(RedditSession::is_expired) {
+            return Err(RedditPostsPortError::new(
+                "Reddit session expired; run authentication again",
+            ));
+        }
+
+        let base_url = self
+            .session
+            .as_ref()
+            .map(|_| self.config.oauth_base_url())
+            .unwrap_or_else(|| self.config.base_url());
         let mut request = self
             .client
-            .get(self.listing_url(&command)?)
+            .get(self.listing_url(&command, base_url)?)
             .header(USER_AGENT, self.config.user_agent())
             .query(&[("limit", command.limit())]);
+        if let Some(session) = &self.session {
+            request = request.header(AUTHORIZATION, format!("Bearer {}", session.access_token()));
+        }
         if let Some(after) = command.after() {
             request = request.query(&[("after", after.as_str())]);
         }
