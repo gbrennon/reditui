@@ -15,14 +15,14 @@ pub struct ListPostsError {
 }
 
 impl ListPostsError {
-    pub(crate) fn invalid_request(message: impl Into<String>) -> Self {
+    pub fn invalid_request(message: impl Into<String>) -> Self {
         Self {
             kind: ListPostsErrorKind::InvalidRequest,
             message: message.into(),
         }
     }
 
-    pub(crate) fn outbound_failure(message: impl Into<String>) -> Self {
+    pub fn outbound_failure(message: impl Into<String>) -> Self {
         Self {
             kind: ListPostsErrorKind::OutboundFailure,
             message: message.into(),
