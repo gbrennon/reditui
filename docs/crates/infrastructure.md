@@ -80,15 +80,22 @@ infrastructure adapter -> application outbound port -> domain
 ```
 
 The infrastructure manifest depends on the workspace `reditui-application` and `reditui-domain`
-crates plus infrastructure-only `reqwest`, `serde`, and `serde_json` dependencies. Those external
-crates are not part of any inner-layer public signature.
+crates plus infrastructure-only `reqwest`, `serde`, `serde_json`, and the test-only `httpmock`
+record/playback dependency. Those external crates are not part of any inner-layer public signature.
 
 ## Deterministic integration tests
 
 Infrastructure integration tests live under `crates/infrastructure/tests/` and are registered as
-the `infrastructure` test target. They use a loopback TCP fixture server rather than Reddit's live
-network or credentials. The fixture captures the request path and `User-Agent`, sends a
-deterministic JSON or error body, and joins its server thread before assertions complete.
+the `infrastructure` test target. They use `httpmock`'s local `MockServer` with checked-in YAML
+recordings under `crates/infrastructure/tests/fixtures/`; no Reddit credentials or live service
+is involved. Each normal test starts a local server, calls `playback` with its fixture path, and
+configures `RedditPostsAdapter` with that server's base URL.
+
+Playback is strict: the fixture's request matchers include the HTTP method, path, query parameters,
+and configured `User-Agent`, and the test asserts the matching playback mock was called. A
+request that does not match a cassette receives httpmock's unmatched response and cannot fall
+through to a proxy or network connection. This keeps request-path, reserved-character, embedded-dot,
+dot-only, status, JSON, and domain-mapping behavior deterministic.
 
 The adapter scenarios cover:
 
@@ -102,8 +109,15 @@ The adapter scenarios cover:
 - domain mapping rejection for invalid post data.
 
 The `ApplicationContainer` scenario obtains a `Box<dyn ListPostsPort>`, executes a real application
-request against the local fixture, and verifies the resulting response plus request path and
-user-agent. This checks the composition seam without exposing infrastructure types to the caller.
+request against the playback server, and verifies the resulting response plus the matched fixture
+request. This checks the composition seam without exposing infrastructure types to the caller.
+
+### Manual fixture capture
+
+`record_fixture` is an explicit `#[ignore]` test for manual cassette capture. It is the only test
+that configures `httpmock` recording and `forward_to("https://www.reddit.com", ...)`, exports the
+captured YAML, and writes it under `tests/fixtures/`. Normal `cargo test` runs skip this test, so
+normal verification never configures forwarding or reaches Reddit.
 
 ## Official Reddit API reference
 
