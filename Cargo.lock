@@ -5,3 +5,19 @@ version = 4
 [[package]]
 name = "reditui"
 version = "0.1.0"
+
+[[package]]
+name = "reditui-application"
+version = "0.1.0"
+
+[[package]]
+name = "reditui-domain"
+version = "0.1.0"
+
+[[package]]
+name = "reditui-infrastructure"
+version = "0.1.0"
+
+[[package]]
+name = "reditui-presentation"
+version = "0.1.0"
